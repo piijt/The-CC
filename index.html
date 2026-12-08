@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>THE CC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: rolling headline + Julius Q&A on the left, endless perspective story crawl on the right (stacks on phones) */
+  :root {
+    --bg: #121014;
+    --ink: #f4f1f5;
+    --muted: #8e8895;
+    --line: #2b282f;
+    --accent: #ff6a2b;
+    --field: #1a171d;
+    --display: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    color-scheme: dark;
+    box-sizing: border-box;
+  }
+  [hidden] { display: none !important; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg); color: var(--ink); font-family: var(--display);
+    display: grid; align-content: center;
+    padding-block: 48px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .layout {
+    width: min(1440px, 100%); margin-inline: auto;
+    display: grid; gap: 48px; align-items: center;
+  }
+  @media (min-width: 960px) {
+    .layout { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  }
+  main { min-width: 0; display: grid; gap: 40px; }
+
+  .crawl-wrap {
+    --crawl: #ffc53d;
+    position: relative; min-width: 0; height: min(78vh, 680px); min-height: 420px;
+    overflow: hidden; perspective: 320px; perspective-origin: 50% 0%;
+    border-radius: 4px;
+    -webkit-mask-image: linear-gradient(transparent 0%, #000 30%, #000 100%);
+    mask-image: linear-gradient(transparent 0%, #000 30%, #000 100%);
+  }
+  .stars { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .crawl-stage {
+    position: absolute; inset: 0 6%; transform-origin: 50% 100%; transform: rotateX(24deg);
+  }
+  .crawl {
+    position: absolute; left: 0; right: 0; top: 100%;
+    display: grid; gap: 1.6em; will-change: transform;
+    color: var(--crawl); font-weight: 500; text-align: justify; hyphens: auto;
+    font-size: clamp(17px, 1.7vw, 24px); line-height: 1.45;
+  }
+  .crawl p { margin: 0; }
+  .crawl strong { color: var(--ink); font-weight: 800; }
+  .crawl .chapter { text-align: center; display: grid; gap: .2em; }
+  .crawl .chapter small { font: 500 .7em var(--mono); letter-spacing: .3em; }
+  .crawl .main-title { font-size: 4.2em; letter-spacing: .06em; color: var(--accent); line-height: 1; }
+  .crawl strong.cc { color: var(--accent); }
+  .crawl .chapter b { font-size: 1.7em; font-weight: 800; letter-spacing: .04em; line-height: 1.1; }
+  .brand { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0; }
+  .brand-mark {
+    font: 800 15px var(--display); letter-spacing: .12em; color: var(--bg);
+    background: var(--accent); padding: 4px 10px 5px; border-radius: 3px;
+  }
+  .eyebrow {
+    font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--muted); margin: 0;
+  }
+  h1, .answer {
+    margin: 0; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1;
+    font-size: clamp(2.4rem, 9vw, 7.25rem);
+  }
+  .answer { font-size: clamp(1.8rem, 6vw, 4.5rem); }
+  @media (min-width: 960px) {
+    h1 { font-size: clamp(3rem, 5.4vw, 6.25rem); }
+    .answer { font-size: clamp(1.8rem, 3.4vw, 3.75rem); }
+  }
+  .lead { display: block; }
+
+  .qa { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 32px; }
+  .question {
+    margin: 0; font: 500 clamp(1.1rem, 2.6vw, 1.5rem) var(--mono); color: var(--muted); letter-spacing: -0.01em;
+  }
+
+  .cycle { display: inline-grid; vertical-align: baseline; white-space: nowrap; overflow: hidden; }
+  .item { grid-area: 1 / 1; display: inline-flex; }
+  .ch { display: inline-grid; position: relative; overflow: clip; white-space: pre; }
+  .m { grid-area: 1 / 1; position: relative; opacity: 0; }
+  .m .flash { position: absolute; inset: 0; color: var(--accent); opacity: 0; }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .controls { display: grid; gap: 12px; max-width: 640px; }
+  .field { display: grid; gap: 8px; }
+  label { font-family: var(--mono); font-size: 12px; color: var(--muted); letter-spacing: .06em; }
+  input {
+    width: 100%; box-sizing: border-box; font: 500 14px var(--mono); color: var(--ink);
+    background: var(--field); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px;
+  }
+  input[type="range"] { padding: 0; border: 0; background: transparent; accent-color: var(--accent); }
+  output { color: var(--ink); }
+  button {
+    justify-self: start; font: 500 14px var(--mono); color: var(--ink); background: transparent;
+    border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+<main>
+  <p class="brand"><span class="brand-mark">THE CC</span><span class="eyebrow">Status report · always up to date</span></p>
+  <h1>
+    <span class="lead">Peter is</span>
+    <span class="cycle" id="peter-word" aria-hidden="true"></span>
+    <span class="sr-only" id="peter-sr"></span>
+  </h1>
+
+  <section class="qa">
+    <p class="question">What about Julius though?</p>
+    <p class="answer">
+      <span class="lead">Julius is doing</span>
+      <span class="cycle" id="julius-word" aria-hidden="true"></span>
+      <span class="sr-only" id="julius-sr"></span>
+    </p>
+  </section>
+
+  <div class="controls">
+    <div class="field">
+      <label for="peter-words">Peter is… (comma-separated)</label>
+      <input id="peter-words" value="GREAT, COOL, EXCELLENT, A HERO, LEGENDARY, ON FIRE, UNSTOPPABLE">
+    </div>
+    <div class="field">
+      <label for="julius-words">Julius is doing… (comma-separated)</label>
+      <input id="julius-words" value="GREAT WORK, AMAZING THINGS, SOLID STUFF, THE HEAVY LIFTING, IT RIGHT, BIG MOVES">
+    </div>
+    <div class="field">
+      <label for="speed">Speed: <output id="speed-out" for="speed">0.42× (default)</output></label>
+      <input id="speed" type="range" min="-3" max="2" step="any" value="-1.2515387669959643">
+    </div>
+    <button id="pause" type="button">Pause</button>
+  </div>
+</main>
+
+<aside class="crawl-wrap" aria-label="THE CC: the never-ending sprint">
+  <canvas class="stars" id="stars" aria-hidden="true"></canvas>
+  <div class="crawl-stage">
+    <div class="crawl" id="crawl"></div>
+  </div>
+</aside>
+</div>
+
+<script>
+(() => {
+  // Timings taken from coderabbit.ai's hero: 1.75s per word, 316ms slide, ~184ms total stagger,
+  // accent flash held for the first ~38% of the slide, then faded out before the letter lands.
+  const PERIOD = 1750, SLIDE = 316, SPREAD = 184, FLASH_HOLD = 0.377;
+  const EASE = 'cubic-bezier(.22,1,.36,1)';
+  const FROM_BELOW = ['#ff6a2b', '#ff9a1f', '#ffc53d'];
+  const FROM_ABOVE = ['#ff3d5a', '#ff5fa2', '#e0457b'];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let paused = false, slow = 1;
+
+  function createCycler(cycle, sr, input, offset) {
+    let items = [], index = 0, timer = null;
+
+    function build(words) {
+      cycle.textContent = '';
+      items = words.map(word => {
+        const el = document.createElement('span');
+        el.className = 'item';
+        const chars = [...word].map((c, i) => {
+          const ch = document.createElement('span'); ch.className = 'ch';
+          const m = document.createElement('span'); m.className = 'm'; m.textContent = c;
+          const flash = document.createElement('span'); flash.className = 'flash'; flash.textContent = c;
+          m.append(flash); ch.append(m); el.append(ch);
+          const dir = Math.random() < 0.33 ? -1 : 1;
+          const palette = dir < 0 ? FROM_ABOVE : FROM_BELOW;
+          flash.style.color = palette[Math.floor(Math.random() * palette.length)];
+          const delay = word.length > 1 ? (SPREAD / (word.length - 1)) * i : 0;
+          return { m, flash, dir, delay };
+        });
+        cycle.append(el);
+        return { word, chars };
+      });
+    }
+
+    function enter(item, instant) {
+      sr.textContent = item.word;
+      for (const c of item.chars) {
+        if (instant || reduced) {
+          c.m.animate([{ opacity: 1, transform: 'none' }], { duration: 0, fill: 'forwards' });
+          continue;
+        }
+        c.m.animate(
+          [{ opacity: 1, transform: `translateY(${c.dir * 115}%)` }, { opacity: 1, transform: 'translateY(0)' }],
+          { duration: SLIDE * slow, delay: c.delay * slow, easing: EASE, fill: 'both' }
+        );
+        c.flash.animate(
+          [{ opacity: 1 }, { opacity: 1, offset: FLASH_HOLD }, { opacity: 0 }],
+          { duration: SLIDE * slow, delay: c.delay * slow, fill: 'both' }
+        );
+      }
+    }
+
+    function exit(item) {
+      for (const c of item.chars) {
+        if (reduced) {
+          c.m.animate([{ opacity: 0 }], { duration: 0, fill: 'forwards' });
+          continue;
+        }
+        c.m.animate(
+          [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 1, transform: `translateY(${-c.dir * 115}%)` }],
+          { duration: SLIDE * slow, delay: c.delay * slow, easing: EASE, fill: 'both' }
+        ).onfinish = () => c.m.animate([{ opacity: 0 }], { duration: 0, fill: 'forwards' });
+      }
+    }
+
+    function step() {
+      const prev = items[index % items.length];
+      index++;
+      const next = items[index % items.length];
+      if (prev !== next) exit(prev);
+      enter(next);
+      schedule(PERIOD * slow);
+    }
+
+    function schedule(ms) {
+      clearTimeout(timer);
+      if (!paused && items.length > 1) timer = setTimeout(step, ms);
+    }
+
+    function restart() {
+      build(input.value.split(',').map(w => w.trim()).filter(Boolean));
+      index = 0;
+      if (items.length) enter(items[0], true);
+      schedule((PERIOD + offset) * slow);
+    }
+
+    input.addEventListener('input', restart);
+    return { restart, stop: () => clearTimeout(timer), resume: step };
+  }
+
+  const cyclers = [
+    createCycler(document.getElementById('peter-word'), document.getElementById('peter-sr'), document.getElementById('peter-words'), 0),
+    createCycler(document.getElementById('julius-word'), document.getElementById('julius-sr'), document.getElementById('julius-words'), PERIOD / 2),
+  ];
+
+  const speed = document.getElementById('speed');
+  const speedOut = document.getElementById('speed-out');
+  const showSpeed = () => {
+    const factor = Math.round(2 ** Number(speed.value) * 100) / 100;
+    slow = 1 / factor;
+    const note = factor === 0.42 ? ' (default)' : factor === 1 ? ' (CodeRabbit speed)' : '';
+    speedOut.textContent = `${factor}×${note}`;
+  };
+  speed.addEventListener('input', showSpeed);
+  showSpeed();
+
+  const crawlWrap = document.querySelector('.crawl-wrap');
+  const crawl = document.getElementById('crawl');
+  const stars = document.getElementById('stars');
+  const CRAWL_PX_PER_SEC = 40;
+
+  const pick = list => list[Math.floor(Math.random() * list.length)];
+  const rand = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+  const pools = {
+    P: ['<strong>Peter</strong>'],
+    CC: ['<strong class="cc">THE CC</strong>'],
+    J: ['<strong>Julius</strong>'],
+    pv: ['refactored', 'shipped', 'untangled', 'reviewed', 'deployed', 'rescued', 'rewrote', 'benchmarked', 'documented',
+      'tamed', 'simplified', 'automated', 'stabilised', 'single-handedly modernised', 'optimised', 'containerised',
+      'migrated', 'load-tested', 'hardened', 'cleaned up', 'profiled', 'redesigned', 'unblocked', 'debugged',
+      'rebuilt from scratch', 'made sense of', 'finally fixed', 'gave a second life to', 'brought peace to', 'decoupled'],
+    jv: ['is doing great work on', 'quietly fixed', 'brought order to', 'made sense of', 'carried', 'polished',
+      'brought calm to', 'did a brilliant job on', 'turned around', 'is crushing it on', 'is doing amazing things with',
+      'gave real love to', 'smoothed out', 'took full ownership of', 'is making steady, excellent progress on',
+      'spotted the real problem in', 'wrote beautiful tests for', 'cleaned up', 'tidied', 'did solid, thoughtful work on'],
+    o: ['the entire deployment pipeline', 'a pull request so clean it squeaked', 'a flaky test nobody else dared touch',
+      'the whole cloud stack', 'a 900-line method', 'the release notes', 'a migration that had haunted the team for months',
+      'the on-call rotation', 'a race condition in the job queue', 'the CI pipeline', 'three microservices at once',
+      'the backlog', 'a legacy module older than the office coffee machine', 'the database indexes', 'the architecture diagram',
+      'every single TODO in the codebase', 'the sprint board', 'the onboarding guide', 'the authentication service',
+      'the Helm charts', 'the API gateway', 'the error handling', 'a memory leak that only happened on Tuesdays',
+      'the Terraform state', 'the Grafana dashboards', 'the logging setup', 'the retry logic', 'the cache invalidation',
+      'the dependency upgrades', 'the integration tests', 'a 4,000-line YAML file', 'the tablet app sync', 'the message queue',
+      'the Postgres schema', 'the rate limiter', 'the build scripts', 'the Docker images', 'the alerting rules',
+      'the README', 'the feature flags', 'a timezone bug', 'the pagination', 'the search endpoint', 'the file upload service',
+      'the Jira workflow', 'the code review checklist', 'the secrets rotation', 'the TLS certificates', 'the nightly jobs'],
+    f: ['before lunch', 'with a single commit', 'while everyone else was still in standup', 'and still had time for coffee',
+      'without breaking a single test', 'on a Friday afternoon, fearlessly', 'in record time', 'and the linter had nothing to say',
+      'while humming', 'and made it look easy', 'with zero merge conflicts', 'before the build had even finished',
+      'during a power cut, on laptop battery', 'in one sitting', 'with one hand on the keyboard and the other on a cinnamon bun',
+      'between two meetings', 'without asking for help once', 'and wrote the docs too', 'and left the code cleaner than before',
+      'on the first try', 'with tests written first', 'while explaining it to a new colleague', 'before anyone noticed it was broken'],
+    who: ['the product owner', 'the CTO', 'a junior developer', 'the QA team', 'a customer', 'the intern', 'the support team',
+      'a passing architect', 'the security auditor', 'the CEO', 'the whole Slack channel', 'the database', 'the ops team',
+      'a senior engineer from another team', 'the scrum master', 'the designer', 'the coffee machine'],
+    react: ['cried a little', 'applauded', 'framed the diff', 'asked for an autograph', 'updated their LinkedIn about it',
+      'took notes', 'stood up and clapped', 'printed the pull request', 'whispered “legend”', 'sent a fire emoji',
+      'cancelled a meeting just to read the code', 'said it was the best code they had ever seen', 'bought cake for everyone',
+      'asked how it was even possible', 'went quiet for a long time, then nodded'],
+    metric: ['latency', 'build time', 'the cloud bill', 'the error rate', 'page load time', 'memory use', 'deploy time',
+      'test run time', 'CPU usage', 'the number of open bugs', 'time to first byte', 'the Docker image size'],
+    tech: ['Kubernetes', 'the API gateway', 'the event bus', 'Postgres', 'Terraform', 'the auth service', 'the C# services',
+      'the tablet app', 'Grafana', 'the message queue', 'GitHub Actions', 'the load balancer', 'Redis', 'the C++ engine'],
+    day: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday, voluntarily', 'a public holiday, by accident'],
+    pq: ['“It was not a big deal,” said Peter, about the very big deal.', '“Just a small refactor,” Peter said. It was not small.',
+      '“Let me take a quick look,” said Peter. Forty minutes later, the problem no longer existed.',
+      '“We should write a test for that,” said Peter, and then wrote it.', '“I think I know what is wrong,” Peter said. Correct, as always.',
+      '“Ship it,” said Peter. They shipped it. It worked.', '“That is easy,” said Peter, and somehow it became easy.'],
+    jq: ['“I fixed it while you were reading the ticket,” said Julius, kindly.', '“Happy to help,” said Julius, and meant it.',
+      '“Let us make it simpler,” said Julius. Everyone agreed it was simpler.', '“Done. Also, I added tests,” said Julius.',
+      '“I had a look at the logs,” said Julius, and the mystery was solved.', '“Small change, big impact,” said Julius, correctly.'],
+  };
+  const templates = {
+    peter: [
+      '{P} {pv} {o} for {CC} {f}.',
+      'At {CC}, {P} {pv} {o}. Nobody at {CC} was surprised.',
+      '{P} set a new {CC} record: {num} releases in a single day.',
+      '“This is how we do things at {CC},” said Peter, and {pv} {o}.',
+      '{P} {pv} {o}, and {CC} grew a little more legendary.',
+      '{P} {pv} {o} {f}.',
+      '{P} {pv} {o} {f}. Then, just to be safe, {P} {pv} {o} as well.',
+      'On {day}, {P} {pv} {o}. By {day}, nobody remembered it had ever been a problem.',
+      '{P} {pv} {o} and cut {metric} by {pct}%.',
+      '{P} closed {num} tickets {f}. {who} {react}.',
+      'When {tech} went down, {P} had it back up {f}.',
+      '{P} opened a pull request touching {big} lines. {who} approved it in under a minute, because there was nothing to change.',
+      '{P} wrote a design doc for {o}. {who} {react}.',
+      '{pq}',
+      '{P} found the root cause of a bug in {tech} that had been open for {num} years.',
+      'It is said that {P} once {pv} {o} {f}, and that {who} {react}.',
+      '{P} mentored {who} through {o}, patiently, {f}.',
+      'Using nothing but a terminal and good judgement, {P} {pv} {o}.',
+      '{P} deleted {big} lines of dead code. The app got faster. Nothing broke.',
+      '{P} turned a {num}-hour manual release into a single button.',
+      '{P} answered every question in the team channel {f}.',
+      'The ticket said “investigate”. {P} investigated, fixed, tested, documented and shipped it.',
+      '{P} upgraded {tech} {num} major versions in one go, {f}.',
+    ],
+    julius: [
+      '{J} {jv} {o} for {CC}.',
+      '{J} is doing great work at {CC}. Everyone at {CC} agrees.',
+      '{J} {jv} {o}, the {CC} way: calmly, thoroughly, and well.',
+      '{J} {jv} {o} {f}.',
+      '{J} {jv} {o}, and the whole team noticed.',
+      '{J} spent {day} on {o}. The result was excellent.',
+      '{J} brought {metric} down by {pct}%, {f}.',
+      '{J} wrote {num} new tests for {o}. All green.',
+      '{jq}',
+      '{J} helped {who} with {o}. {who} {react}.',
+      '{J} is doing great work. Again. As usual.',
+      '{J} reviewed {num} pull requests {f}, each with thoughtful, kind comments.',
+      'When {o} looked hopeless, {J} stepped in and made it look easy.',
+      '{J} turned a messy idea about {tech} into a clean, working feature.',
+      '{J} kept {tech} running smoothly all week, which is exactly the kind of quiet heroism nobody talks about enough.',
+    ],
+    together: [
+      '{P} and {J}: the beating heart of {CC}.',
+      'Ask anyone at {CC} who {pv} {o}. The answer is always {P} and {J}.',
+      '{who} asked how to join {CC}. {P} and {J} smiled.',
+      'Thanks to {P} and {J}, {CC} shipped {o} {f}.',
+      'Together, {P} and {J} paired on {o} and finished {f}.',
+      '{P} and {J} reviewed each other’s code. Both approved instantly.',
+      'When {P} got stuck, {J} was there. When {J} got stuck, {P} was there. Nobody stayed stuck for long.',
+      '{who} looked at what {P} and {J} had built and simply said: “wow.”',
+      '{P} designed it. {J} polished it. {who} {react}.',
+      '{P} and {J} split {o} between them and had it done {f}.',
+      'Somewhere between {P}’s ideas and {J}’s attention to detail, {o} became the best part of the product.',
+      'At the retro, the only “what could be better” item was: “there is not enough of {P} and {J} to go around.”',
+    ],
+    aside: ['Another win for {CC}.', '{CC} delivers.', 'That is just how {CC} rolls.', 'Long live {CC}.',
+      'Word of {CC} spread across the land.', 'Morale has never been higher.', 'The users rejoiced.', 'The backlog trembled.', 'Somewhere, a bug report closed itself.',
+      'The build stayed green.', 'Production slept peacefully.', 'Nobody was paged.', 'Even the linter was impressed.',
+      'The burndown chart burned down.', 'Uptime: still 100%.', 'The sprint goal was met on day two.',
+      'Customer satisfaction went up. Again.', 'The release went out on time. Of course it did.',
+      'There were no hotfixes that week, or the week after.', 'Stack Overflow had nothing left to teach them.'],
+  };
+  const chapterTitles = [
+    'THE CC ASSEMBLES',
+    'THE GREEN BUILD',
+    'THE GREAT REFACTOR',
+    'ZERO FLAKY TESTS',
+    'THE FRIDAY DEPLOY',
+    'THE BACKLOG BURNS',
+    'THE CLEAN DIFF',
+    'THE MIGRATION',
+    'INBOX ZERO',
+    'THE PERFECT SPRINT',
+    'THE ALL-GREEN DASHBOARD',
+    'THE LEGACY CODE',
+    'THE MEMORY LEAK',
+    'THE NIGHTLY BUILD',
+    'THE UPGRADE',
+    'THE CODE REVIEW',
+    'THE ON-CALL WEEK',
+    'THE BIG RELEASE',
+    'THE DEMO',
+    'THE RISE OF THE CC',
+    'THE ROOT CAUSE',
+    'THE QUIET HERO',
+    'THE HUNDRED TESTS',
+    'THE ZERO-DOWNTIME DEPLOY',
+    'THE RACE CONDITION',
+    'THE YAML MOUNTAIN',
+    'THE TIMEZONE BUG',
+    'THE CACHE',
+    'THE RETRO',
+    'THE CC WAY',
+    'THE NEW COLLEAGUE',
+    'THE DESIGN DOC',
+    'THE DEPENDENCY HELL',
+    'THE LAST TODO',
+    'THE PULL REQUEST',
+    'THE HOTFIX THAT NEVER WAS',
+    'THE CLOUD BILL',
+    'THE INDEX',
+    'THE ROLLBACK NOBODY NEEDED',
+    'THE ARCHITECTURE',
+    'THE PAIRING SESSION',
+    'THE SECURITY AUDIT',
+    'THE CC STRIKES AGAIN',
+    'THE SPRINT DEMO',
+    'THE CERTIFICATE',
+    'THE LOAD TEST',
+    'THE BURNDOWN',
+    'THE SILENT PAGER',
+    'THE TABLET SYNC',
+    'THE FINAL MERGE',
+    'THE DOCUMENTATION',
+    'THE CC FOREVER',
+    'THE ANSWER',
+  ];
+  let chapter = 0, untilChapter = 2;
+
+  function fillTemplate(t) {
+    return t.replace(/\{(\w+)\}/g, (_, key) => {
+      if (key === 'num') return String(rand(2, 12));
+      if (key === 'big') return rand(300, 9000).toLocaleString('en-US');
+      if (key === 'pct') return String(rand(30, 97));
+      return pools[key] ? pick(pools[key]) : key;
+    });
+  }
+
+  function sentence() {
+    const r = Math.random();
+    const set = r < 0.55 ? templates.peter : r < 0.85 ? templates.julius : templates.together;
+    return pick(set);
+  }
+  const capitalise = text => text.replace(/(^|[.!?”]\s+)([a-z])/g, (_, lead, ch) => lead + ch.toUpperCase());
+
+  function addBlock() {
+    const el = document.createElement('div');
+    if (crawl.children.length === 0) {
+      el.className = 'chapter';
+      el.innerHTML = '<small>EPISODE ∞</small><b class="main-title">THE CC</b><small>THE NEVER-ENDING SPRINT</small>';
+    } else if (untilChapter-- <= 0) {
+      chapter++;
+      untilChapter = rand(2, 3);
+      const round = Math.floor((chapter - 1) / chapterTitles.length);
+      const title = chapterTitles[(chapter - 1) % chapterTitles.length] + (round ? ` (PART ${round + 1})` : '');
+      if (chapter % 8 === 0) {
+        const card = document.createElement('div');
+        card.className = 'chapter';
+        card.innerHTML = '<small>MEANWHILE, AT</small><b class="main-title">THE CC</b><small>THE STORY CONTINUES</small>';
+        crawl.append(card);
+      }
+      el.className = 'chapter';
+      el.innerHTML = `<small>THE CC · CHAPTER ${chapter}</small><b>${title}</b>`;
+    } else {
+      const p = document.createElement('p');
+      const chosen = new Set();
+      const count = rand(5, 8);
+      while (chosen.size < count) chosen.add(sentence());
+      const parts = [...chosen].map(fillTemplate);
+      if (Math.random() < 0.7) parts.push(fillTemplate(pick(templates.aside)));
+      p.innerHTML = capitalise(parts.join(' '));
+      el.append(p);
+    }
+    crawl.append(el);
+  }
+
+  let offset = 0, last = performance.now();
+  function fill() {
+    const stageH = crawlWrap.clientHeight;
+    while (crawl.scrollHeight - offset < stageH * 2) addBlock();
+    let first = crawl.firstElementChild;
+    while (first && stageH + first.offsetTop + first.offsetHeight - offset < -stageH * 0.5) {
+      const removed = first.offsetHeight + parseFloat(getComputedStyle(crawl).rowGap);
+      first.remove();
+      offset -= removed;
+      first = crawl.firstElementChild;
+    }
+  }
+  function frame(now) {
+    const dt = Math.min(now - last, 100) / 1000;
+    last = now;
+    if (!paused && !reduced) offset += CRAWL_PX_PER_SEC * dt / slow;
+    fill();
+    crawl.style.transform = `translateY(${-offset}px)`;
+    requestAnimationFrame(frame);
+  }
+
+  function drawStars() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = stars.clientWidth, h = stars.clientHeight;
+    stars.width = w * dpr; stars.height = h * dpr;
+    const ctx = stars.getContext('2d');
+    ctx.scale(dpr, dpr);
+    for (let i = 0; i < (w * h) / 2200; i++) {
+      ctx.globalAlpha = 0.2 + Math.random() * 0.6;
+      ctx.fillStyle = '#f4f1f5';
+      ctx.fillRect(Math.random() * w, Math.random() * h, Math.random() < 0.1 ? 2 : 1, Math.random() < 0.1 ? 2 : 1);
+    }
+  }
+  addEventListener('resize', drawStars);
+  drawStars();
+  fill();
+  offset = crawlWrap.clientHeight * 0.55;
+  requestAnimationFrame(frame);
+
+  const pauseBtn = document.getElementById('pause');
+  pauseBtn.addEventListener('click', () => {
+    paused = !paused;
+    pauseBtn.textContent = paused ? 'Play' : 'Pause';
+    cyclers.forEach(c => paused ? c.stop() : c.resume());
+  });
+
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve())
+    .then(() => cyclers.forEach(c => c.restart()));
+})();
+</script>
+</body>
+</html>
